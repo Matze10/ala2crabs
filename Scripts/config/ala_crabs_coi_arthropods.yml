@@ -109,10 +109,10 @@ taxonomy:
   # The AFD website exports at most 1,000 taxa, so the arthropod AFD names are
   # built from the ALA species index (which carries the current AFD) with
   #     Rscript Scripts/prepare/prepare_afd_from_ala.R
-  # It writes ALA_Records/AFD-ALA-arthropoda-<YYYYMMDD>.csv (non-crustacean
+  # It writes ALA_Records/AFD-ALA-arthropoda-<YYYYMMDD>.csv.gz (non-crustacean
   # arthropods, AFD names and synonyms); a newer run: change authority_file.
   authority: AFD
-  authority_file: ALA_Records/AFD-ALA-arthropoda-20261128.csv
+  authority_file: ALA_Records/AFD-ALA-arthropoda-20261128.csv.gz
   ncbi_taxdump_dir: Scripts/data/derived/ncbi_taxdump
   # Only used with an authority that has distributions (APC; AFD if a
   # DISTRIBUTION/STATES column is present).

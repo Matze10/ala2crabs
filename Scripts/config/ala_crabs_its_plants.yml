@@ -136,7 +136,7 @@ taxonomy:
   #   none = no authority, ALA names go straight to NCBI
   # A newer download changes the results: set it here in authority_file.
   authority: APC
-  authority_file: ALA_Records/APC-taxon-2026-11-22-4420.csv
+  authority_file: ALA_Records/APC-taxon-2026-11-22-4420.csv.gz
   # The NCBI subtree searched for names is taxon.ncbi_root_taxid (an old
   # taxonomy.ncbi_root_taxid here is still read if taxon: has none). The dump is
   # downloaded once into ncbi_taxdump_dir; delete that folder to fetch a newer one.

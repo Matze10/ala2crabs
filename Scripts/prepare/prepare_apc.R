@@ -10,21 +10,24 @@
 #
 # Version pinning (helpers_authority_files.R). The version in use is the file in
 # taxonomy.authority_file of the config, pinned by the MD5 checksum and the
-# structure in its tracking file ALA_Records/<file>_download_info.txt (in Git).
+# structure in its tracking file ALA_Records/<name>_download_info.txt. The
+# file itself is a gzip-compressed CSV (<name>.csv.gz); both are tracked in Git,
+# so after git clone / git pull the pinned version is already there.
 #
 #   Rscript Scripts/prepare/prepare_apc.R
-#       Never changes the version. Checks the pinned file; if it is missing,
+#       Never changes the version. Checks the pinned file; if it is missing (it is
+#       normally in Git),
 #       downloads the current export and keeps it only if its md5 equals the
-#       pinned one (otherwise stops: copy the pinned file from another machine).
+#       pinned one (otherwise stops: the server no longer has it; get it from Git).
 #   Rscript Scripts/prepare/prepare_apc.R --update
 #       Downloads the current export and compares its structure (columns and
 #       the values of taxonomicStatus, taxonRank, nameType) with the pinned
 #       version. Same structure: writes it under the server's file name (e.g.
-#       APC-taxon-2026-11-28-1134.csv) with its tracking file, and sets
+#       APC-taxon-2026-11-28-1134.csv.gz) with its tracking file, and sets
 #       taxonomy.authority_file in the config (and in Scripts/config/ala_crabs.yml
 #       if that pointed to the same file). Then commit the config(s) and the
-#       tracking file and push; git pull on another machine and run this script
-#       there (without --update) to fetch the same file. Different structure: stops
+#       new .csv.gz and its tracking file and push; git pull on another machine
+#       gives the same file. Different structure: stops
 #       and lists the differences; nothing is changed.
 #   --config <file>   config with the pinned file (default Scripts/config/ala_crabs_its_plants.yml)
 #
@@ -78,10 +81,10 @@ if (!update) {
   d <- download_current()
   if (d$md5 != info["md5"]) {
     stop("the current APC export (", d$fname, ", md5 ", d$md5, ") is not the pinned version ", basename(pinned),
-         " (md5 ", info["md5"], "); the server no longer provides it. Copy the pinned file from another ",
-         "machine, or switch to the current export with --update.")
+         " (md5 ", info["md5"], "); the server no longer provides it. Restore ", pinned, " from Git ",
+         "(git checkout -- ", pinned, "), or switch to the current export with --update.")
   }
-  if (!file.copy(d$tmp, h(pinned))) stop("could not write ", pinned)
+  gzip_csv(d$tmp, h(pinned))  # pinned file is <name>.csv.gz
   message("restored pinned version: ", pinned)
   return(invisible(NULL))
 }
@@ -104,10 +107,10 @@ if (length(diffs)) {
 }
 if (as.numeric(new_sig["rows"]) < 100000) stop("APC export has only ", new_sig["rows"], " rows")
 
-dest <- file.path(out_dir, d$fname)  # relative: this is what goes into the config
+dest <- file.path(out_dir, paste0(d$fname, ".gz"))  # relative: this is what goes into the config
 if (file.exists(h(dest))) stop(dest, " exists already; not overwritten")
-if (!file.copy(d$tmp, h(dest))) stop("could not write ", dest)
-write_download_info(h(dest), c(url = url, downloaded = d$time, file = d$fname, md5 = d$md5, new_sig))
+gzip_csv(d$tmp, h(dest))
+write_download_info(h(dest), c(url = url, downloaded = d$time, file = basename(dest), md5 = d$md5, new_sig))
 changed <- config_file
 set_authority_file(h(config_file), dest)
 if (file.exists(h(active_config)) && normalizePath(h(active_config)) != normalizePath(h(config_file)) &&
@@ -116,7 +119,7 @@ if (file.exists(h(active_config)) && normalizePath(h(active_config)) != normaliz
 }
 message("same structure as ", basename(pinned), "; new version: ", dest, " (", new_sig["rows"], " rows)")
 message("taxonomy.authority_file set to ", dest, " in: ", paste(changed, collapse = ", "))
-message("commit and push: git add ", paste(c(changed, download_info_path(dest)), collapse = " "))
+message("commit and push: git add ", paste(c(changed, dest, download_info_path(dest)), collapse = " "))
 }
 
 main()

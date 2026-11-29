@@ -46,8 +46,11 @@ ALA_Records/*/*.csv
 *.sqlite-shm
 *.db
 
-# ---- Name authority exports (APC/AFD, ~100 MB) --------------------------------
-# Downloaded by hand from biodiversity.org.au; see ALA_Records/README.md.
+# ---- Name authority files (APC/AFD) --------------------------------------------
+# The pinned authority files are TRACKED as gzip-compressed CSVs
+# (ALA_Records/APC-taxon-*.csv.gz, ALA_Records/AFD-*.csv.gz, 5-14 MB each) with
+# their *_download_info.txt, so a clone has them. Unpacked CSVs are not tracked
+# (the APC CSV is ~100 MB, at GitHub's file size limit).
 ALA_Records/APC-taxon-*.csv
 ALA_Records/AFD-*.csv
 

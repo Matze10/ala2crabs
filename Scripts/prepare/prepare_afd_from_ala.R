@@ -18,7 +18,7 @@
 #
 # Files (in ALA_Records/):
 #   AFD-ALA-arthropoda-<YYYYMMDD>/bie_download.csv   raw download (not tracked)
-#   AFD-ALA-arthropoda-<YYYYMMDD>.csv               authority file (not tracked)
+#   AFD-ALA-arthropoda-<YYYYMMDD>.csv.gz            authority file, gzip-compressed (tracked in Git)
 #   AFD-ALA-arthropoda-<YYYYMMDD>_download_info.txt URL, time, MD5 checksums, row
 #                                                    counts and structure of both CSVs (tracked)
 # Columns: GENUS, SPECIES, SUBSPECIES, NAME_TYPE ("Valid Name" / "Synonym"),
@@ -29,9 +29,9 @@
 # Version pinning (helpers_authority_files.R), as in prepare_apc.R:
 #   Rscript Scripts/prepare/prepare_afd_from_ala.R
 #       Never changes the version. Checks the pinned file (taxonomy.authority_file
-#       of the config). If it is missing, rebuilds it from the raw download, or
+#       of the config; normally in Git). If it is missing, rebuilds it from the raw download, or
 #       downloads the current index and keeps it only if its md5 equals the pinned
-#       raw_md5 (otherwise stops: copy the pinned files from another machine).
+#       raw_md5 (otherwise stops: ALA no longer has it; get the .csv.gz from Git).
 #   Rscript Scripts/prepare/prepare_afd_from_ala.R --update
 #       Downloads the current index and compares its structure (columns and the
 #       values of taxonRank, taxonomicStatus) with the pinned download. Same
@@ -67,7 +67,7 @@ config_file <- if ("--config" %in% args) args[which(args == "--config") + 1L] el
 paths_for <- function(stamp) {
   raw_dir <- file.path("ALA_Records", paste0("AFD-ALA-arthropoda-", stamp))
   list(stamp = stamp, raw_dir = raw_dir, raw = file.path(raw_dir, "bie_download.csv"),
-       out = file.path("ALA_Records", paste0("AFD-ALA-arthropoda-", stamp, ".csv")))
+       out = file.path("ALA_Records", paste0("AFD-ALA-arthropoda-", stamp, ".csv.gz")))
 }
 
 download_raw <- function() {
@@ -135,7 +135,10 @@ convert <- function(raw_file, out_file, stamp) {
   setcolorder(out, c("GENUS", "SPECIES", "SUBSPECIES", "NAME_TYPE", "RANK", "TAXON_GUID", "SCIENTIFIC_NAME",
                      "FAMILY", "ORDER", "CLASS", "SUBPHYLUM"))
   setorder(out, GENUS, SPECIES, SUBSPECIES, -NAME_TYPE)
-  fwrite(out, out_file)
+  # Written as <name>.csv.gz (the authority file tracked in Git).
+  tmp <- tempfile(fileext = ".csv"); on.exit(unlink(tmp), add = TRUE)
+  fwrite(out, tmp)
+  gzip_csv(tmp, out_file)
   message("written: ", out_file)
   message("  valid names: ", out[NAME_TYPE == "Valid Name", .N], " (",
           out[NAME_TYPE == "Valid Name" & RANK == "Species", .N], " species, ",
@@ -150,7 +153,7 @@ pinned <- yaml::read_yaml(h(config_file))$taxonomy$authority_file
 if (is.null(pinned) || !nzchar(pinned)) stop("no taxonomy.authority_file in ", config_file)
 info <- read_download_info(h(pinned))
 if (is.null(info) || any(is.na(info[c("md5", "raw_md5")]))) stop("no tracking file with md5 and raw_md5 lines for ", pinned)
-p <- paths_for(sub("^AFD-ALA-arthropoda-([0-9]+)[.]csv$", "\\1", basename(pinned)))
+p <- paths_for(sub("^AFD-ALA-arthropoda-([0-9]+)[.]csv([.]gz)?$", "\\1", basename(pinned)))
 
 # Run as a function so that source() returns instead of ending the R session.
 main <- function() {
@@ -163,7 +166,7 @@ if (!update) {
     d <- download_raw()
     if (d$md5 != info["raw_md5"]) {
       stop("the current ALA index (md5 ", d$md5, ") is not the pinned download (raw_md5 ", info["raw_md5"],
-           "); ALA no longer provides it. Copy ", p$raw, " or ", pinned, " from another machine, or ",
+           "); ALA no longer provides it. Restore ", pinned, " from Git (git checkout -- ", pinned, "), or ",
            "switch to the current index with --update.")
     }
     dir.create(h(p$raw_dir), recursive = TRUE, showWarnings = FALSE)
@@ -207,7 +210,7 @@ if (file.exists(h(active_config)) && normalizePath(h(active_config)) != normaliz
 }
 message("same structure as the pinned download; new version: ", n$out)
 message("taxonomy.authority_file set to ", n$out, " in: ", paste(changed, collapse = ", "))
-message("commit and push: git add ", paste(c(changed, download_info_path(n$out)), collapse = " "))
+message("commit and push: git add ", paste(c(changed, n$out, download_info_path(n$out)), collapse = " "))
 }
 
 main()

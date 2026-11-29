@@ -6,6 +6,6 @@ raw_columns: taxonID, taxonRank, scientificName, scientificNameAuthorship, taxon
 raw_values_taxonRank: species | subspecies
 raw_values_taxonomicStatus: accepted | inferredAccepted
 raw_rows: 84311
-file: AFD-ALA-arthropoda-20261128.csv
+file: AFD-ALA-arthropoda-20261128.csv.gz
 md5: fe8d7f1aa9d0993963bf909f0315f110
 rows: 142853

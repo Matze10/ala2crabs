@@ -1,8 +1,15 @@
-# Version pinning of the name authority CSVs (APC, AFD).
+# Version pinning of the name authority files (APC, AFD).
 #
-# Each authority CSV in ALA_Records/ has a tracking file
-# <file>_download_info.txt, tracked in Git, with lines "key: value":
+# The authority files are gzip-compressed CSVs (<name>.csv.gz) and are tracked
+# in Git, so a clone has the pinned version without downloading anything. The
+# pipeline reads them directly (data.table::fread needs the R.utils package).
+#
+# Each authority file in ALA_Records/ has a tracking file
+# <name>_download_info.txt, tracked in Git, with lines "key: value":
 #   url, downloaded, file, md5, rows       source, time, checksum, row count
+#                                           (md5 of the CSV content, i.e. of the
+#                                           unpacked file, so it does not depend
+#                                           on how the file was compressed)
 #   columns                                 column names, in file order
 #   values_<column>                         sorted distinct values (joined by " | ")
 #                                           of the columns the readers depend on
@@ -14,7 +21,7 @@
 # The structure lines let Scripts/prepare/prepare_apc.R and prepare_afd_from_ala.R
 # accept a newer download (--update) only if it has the same structure.
 
-download_info_path <- function(csv) sub("[.]csv$", "_download_info.txt", csv)
+download_info_path <- function(csv) sub("[.]csv([.]gz)?$", "_download_info.txt", csv)
 
 read_download_info <- function(csv) {
   f <- download_info_path(csv)
@@ -28,7 +35,21 @@ write_download_info <- function(csv, info) {
   writeLines(paste0(names(info), ": ", unname(info)), download_info_path(csv))
 }
 
-file_md5 <- function(f) unname(tools::md5sum(f))
+# MD5 of the content: for a .gz file the md5 of the unpacked CSV.
+file_md5 <- function(f) {
+  if (!grepl("[.]gz$", f)) return(unname(tools::md5sum(f)))
+  tmp <- tempfile(fileext = ".csv")
+  on.exit(unlink(tmp), add = TRUE)
+  R.utils::gunzip(f, destname = tmp, remove = FALSE, overwrite = TRUE)
+  unname(tools::md5sum(tmp))
+}
+
+# Write a CSV as <dest>.csv.gz (the source file is kept).
+gzip_csv <- function(src, dest) {
+  if (!grepl("[.]csv[.]gz$", dest)) stop("authority files are written as .csv.gz, not: ", dest)
+  R.utils::gzip(src, destname = dest, remove = FALSE, overwrite = FALSE)
+  invisible(dest)
+}
 
 # Structure of a CSV: column names and the distinct values of value_cols.
 structure_signature <- function(csv, value_cols, prefix = "") {
