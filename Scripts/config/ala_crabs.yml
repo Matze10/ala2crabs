@@ -90,8 +90,8 @@ target:
     - originalNameUsage
 
 taxonomy:
-  # Own decision file, so the plant review in taxonomy_decisions.csv is untouched.
-  # It does not exist yet; the first run treats every name as undecided.
+  # Decision file of this example (reviewed by MR).
+  # Without the file, every doubtful name stays undecided (see "Manual review" in README.md).
   manual_decisions: Scripts/data/manual/taxonomy_decisions_coi.csv
   secrets_file: Scripts/config/secrets.env
   entrez_workers: 4
@@ -108,7 +108,7 @@ taxonomy:
   #   none = no authority, ALA names go straight to NCBI
   # The AFD website exports at most 1,000 taxa, so the arthropod AFD names are
   # built from the ALA species index (which carries the current AFD) with
-  #     Rscript Scripts/prepare_afd_from_ala.R
+  #     Rscript Scripts/prepare/prepare_afd_from_ala.R
   # It writes ALA_Records/AFD-ALA-arthropoda-<YYYYMMDD>.csv (non-crustacean
   # arthropods, AFD names and synonyms); a newer run: change authority_file.
   authority: AFD

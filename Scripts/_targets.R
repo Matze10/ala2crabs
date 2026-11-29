@@ -147,7 +147,7 @@ list(
 
   # ---- Name authority and NCBI names ----------------------------------------
   # The authority CSV (APC for plants, AFD for animals) is made beforehand with
-  # Scripts/prepare_apc.R or Scripts/prepare_afd_from_ala.R,
+  # Scripts/prepare/prepare_apc.R or Scripts/prepare/prepare_afd_from_ala.R,
   # path in taxonomy.authority_file (see README.md). The NCBI
   # taxonomy dump is downloaded once. Every canonical name gets its accepted
   # name and the NCBI name used in the CRABS list; no NCBI match -> audit file.

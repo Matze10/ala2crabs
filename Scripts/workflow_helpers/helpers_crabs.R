@@ -59,6 +59,13 @@ expansion_include_rows <- function(expansion_file) {
 }
 
 # Build the final CRABS list and companion exclusion/review audit files.
+# ASCII spelling of a name for the CRABS list (birói -> biroi); NA, or a result
+# with "?" (no clean transliteration), keeps the original.
+crabs_ascii <- function(x) {
+  a <- suppressWarnings(iconv(x, "UTF-8", "ASCII//TRANSLIT"))
+  ifelse(is.na(a) | grepl("?", a, fixed = TRUE) | is.na(x), x, a)
+}
+
 build_crabs_outputs <- function(matches_file, entrez_file, config, species_path, exclusions_path, review_path,
                                 latitude_flags_file = NULL, region_path = NULL, expansion_file = NULL) {
   flags <- read_latitude_flags(latitude_flags_file)
@@ -134,8 +141,12 @@ build_crabs_outputs <- function(matches_file, entrez_file, config, species_path,
     }
   }
   collapse <- !isFALSE(config$crabs$collapse_to_binomial)
-  species <- as.character(unique(if (collapse) include$accepted_binomial else include$accepted_name))
-  species <- species[!is.na(species) & nzchar(species)]
+  species <- as.character(if (collapse) include$accepted_binomial else include$accepted_name)
+  # Names are written in ASCII, as NCBI stores them (ICZN/ICN names have no
+  # diacritics): "Scenopinus birói" (AFD) and "Scenopinus biroi" (ALA) become one
+  # line. A name that cannot be transliterated cleanly is kept as it is.
+  species <- crabs_ascii(species)
+  species <- unique(species[!is.na(species) & nzchar(species)])
   species <- sort(species)
   if (nrow(entrez) > 0) {
     species_audit <- data.table::data.table(species_name = species)[entrez, on = "species_name"]
@@ -159,7 +170,7 @@ build_crabs_outputs <- function(matches_file, entrez_file, config, species_path,
     count_cols <- c("n_records", "n_georeferenced", paste0("n_inside_", region_cols), paste0("n_outside_", region_cols),
                     "southernmost_latitude", "northernmost_latitude", "westernmost_longitude", "easternmost_longitude")
     flagged <- flagged[, intersect(c("species_binomial", "region_flags", region_cols, count_cols), names(flagged)), with = FALSE]
-    flagged[, in_crabs_list := species_binomial %chin% (if (collapse) species else canonicalise_names(species)$canonical_binomial)]
+    flagged[, in_crabs_list := crabs_ascii(species_binomial) %chin% (if (collapse) species else canonicalise_names(species)$canonical_binomial)]
     dir.create(dirname(region_path), recursive = TRUE, showWarnings = FALSE)
     data.table::fwrite(flagged, region_path)
     out <- c(out, region_path)

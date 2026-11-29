@@ -24,7 +24,8 @@
 
 # TRUE for words that look like a species or infraspecific epithet: lowercase
 # letters/hyphens, not an author particle (de, van, ex ...) or rank marker.
-.is_epithet <- function(w) grepl("^[a-z][a-z-]+$", w) & !(w %in% .name_particles) & !(tolower(w) %in% names(.rank_markers))
+# Lowercase letters incl. diacritics (e.g. Scenopinus birói in the AFD), not only a-z.
+.is_epithet <- function(w) grepl("^\\p{Ll}[\\p{Ll}-]+$", w, perl = TRUE) & !(w %in% .name_particles) & !(tolower(w) %in% names(.rank_markers))
 
 # Parse one name. rank_hint is the ALA taxonRank for the record, if known.
 .parse_one <- function(s, rank_hint = NA_character_) {

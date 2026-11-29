@@ -191,12 +191,12 @@ build_qc_summary <- function(raw_qc, target_records, candidates, normalised_name
 
   src <- col(m, "decision_source")
   add("decisions", "included_automatic", sum(included & src %chin% "automatic"), "clean names included without review")
-  add("decisions", "decided_manually", sum(src %chin% "manual"), "names with a decision in taxonomy_decisions.csv")
+  add("decisions", "decided_manually", sum(src %chin% "manual"), "names with a decision in the decision file (taxonomy.manual_decisions)")
   add("decisions", "included_total", sum(included), "names with an include decision")
   add("decisions", "excluded", sum(!is.na(dec) & !included), "names with exclude or insufficient_evidence (exclusions.csv)")
   add("decisions", "undecided", count_file_rows(out_path("crabs_review_queue")), "names still without a decision (crabs_review_queue.csv)")
-  add("decisions", "genus_level_included", sum(included & col(m, "canonical_rank") %chin% "genus_or_uncertain"),
-      "included names at genus level (not written as genera; see genus expansion)")
+  add("decisions", "genus_level_included", sum(included & col(m, "accepted_rank") %chin% "genus"),
+      "included names with accepted rank genus (not written as genera; see genus expansion)")
 
   st <- col(m, "authority_status")
   add("authority", "authority_accepted", sum(grepl("^accepted", st)), paste0("names accepted in ", authority_name(config)))

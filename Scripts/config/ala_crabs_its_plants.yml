@@ -130,7 +130,7 @@ taxonomy:
   ala_cache: Scripts/data/derived/ala_genus_cache
   ala_request_interval_seconds: 0.05
   # National name authority file, made with a script (see "Name authority file" in README.md):
-  #   Rscript Scripts/prepare_apc.R   downloads the APC Taxon export into ALA_Records/
+  #   Rscript Scripts/prepare/prepare_apc.R   downloads the APC Taxon export into ALA_Records/
   #   APC  = Australian Plant Census "APC Taxon" CSV export (plants)
   #   AFD  = Australian Faunal Directory checklist CSV (animals, see Example 2)
   #   none = no authority, ALA names go straight to NCBI

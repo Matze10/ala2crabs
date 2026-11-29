@@ -15,7 +15,7 @@
 #      CRABS queries NCBI with "<name>"[Organism].
 #
 # Inputs (config$taxonomy): authority, authority_file (made with
-# Scripts/prepare_apc.R or prepare_afd_from_ala.R), taxon.ncbi_root_taxid (helpers_io.R),
+# Scripts/prepare/prepare_apc.R or prepare_afd_from_ala.R), taxon.ncbi_root_taxid (helpers_io.R),
 # ncbi_taxdump_dir (taxdump.tar.gz downloaded once into this folder).
 # Base R + data.table only.
 
@@ -109,7 +109,7 @@ authority_input <- function(config) {
   if (authority_name(config) == "NONE") return(here::here("Scripts/config/ala_crabs.yml"))
   path <- here::here(config$taxonomy$authority_file)
   if (!file.exists(path)) stop("taxonomy.authority_file not found: ", path,
-                               ". Make it with Scripts/prepare_apc.R (APC) or Scripts/prepare_afd_from_ala.R (AFD), see 'Name authority file' in README.md.")
+                               ". Make it with Scripts/prepare/prepare_apc.R (APC) or Scripts/prepare/prepare_afd_from_ala.R (AFD), see 'Name authority file' in README.md.")
   check_pinned_md5(path)  # helpers_authority_files.R: version pinned by its tracking file
   path
 }
@@ -146,7 +146,7 @@ read_authority <- function(path, config) {
 # "Generic Combination" are synonyms), RANK (Species / Subspecies), TAXON_GUID
 # (shared by a valid name and its synonyms; used as authority_taxon_id) and
 # NAME_LAST_UPDATE / TAXON_LAST_UPDATE (version). The AFD website export is
-# Latin-1, the file of Scripts/prepare_afd_from_ala.R is UTF-8: a file that is
+# Latin-1, the file of Scripts/prepare/prepare_afd_from_ala.R is UTF-8: a file that is
 # valid UTF-8 throughout is read as UTF-8, any other as Latin-1.
 # Same contract as read_apc(). The AFD checklist has no distribution column, so
 # the species table has no state codes: unless a DISTRIBUTION or STATES column

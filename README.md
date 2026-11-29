@@ -28,7 +28,7 @@ All commands are run from the project root, the folder that contains this README
 
    See [Config file](#config-file-the-active-config-must-be-named-ala_crabsyml).
 3. Put your ALA download into `ALA_Records/`: one ZIP with the occurrence CSVs, e.g. `ALA_Records/plant_ala_records-2026-11-21/records-2026-11-21.zip`. Set `input.combined_zip` to its path and list the CSV names in `input.expected_members` in `Scripts/config/ala_crabs.yml`. To reproduce an example, download its datasets from their DOIs ([Example 1](#example-1-pollen-its-list-for-nsw-and-qld-seed-plants), [Example 2](#example-2-coi-list-for-nsw-and-qld-arthropods-without-crustaceans)). The data are not in this repository.
-4. Get the pinned name authority file of the config: `Rscript Scripts/prepare_apc.R` (APC, Example 1) or `Rscript Scripts/prepare_afd_from_ala.R` (AFD, Example 2). Each reports `ok` if the file is there, or downloads the pinned version. See [Name authority file](#name-authority-file-apc-or-afd). For a group without an Australian authority, set `taxonomy.authority: none`.
+4. Get the pinned name authority file of the config: `Rscript Scripts/prepare/prepare_apc.R` (APC, Example 1) or `Rscript Scripts/prepare/prepare_afd_from_ala.R` (AFD, Example 2). Each reports `ok` if the file is there, or downloads the pinned version. See [Name authority file](#name-authority-file-apc-or-afd). For a group without an Australian authority, set `taxonomy.authority: none`.
 5. Check the `marker:` and `taxon:` blocks in the config ([Configuration](#configuration)).
 6. Copy `Scripts/config/secrets.env.example` to `Scripts/config/secrets.env` and fill in `NCBI_EMAIL` and `NCBI_API_KEY`.
 7. Run the pipeline. In R:
@@ -40,10 +40,10 @@ All commands are run from the project root, the folder that contains this README
    From PowerShell on Windows (see [Running from PowerShell](#running-from-powershell)):
 
    ```powershell
-   & "C:/Program Files/R/R-4.6.2/bin/Rscript.exe" -e "targets::tar_make(script = 'Scripts/_targets.R')"
+   Rscript -e "targets::tar_make(script = 'Scripts/_targets.R')"
    ```
 
-For Example 1, the first run takes about 6 hours: roughly 2.5 hours of local steps (SQLite import, filtering, region flags, names) and about 3 hours for the NCBI checks of ~26,000 names. A full rerun with the NCBI results cached takes about 3.5 hours. For Example 2 (first run 2026-11-28) the local steps took about 45 minutes, and the NCBI check covers 39,923 species, about 1.5 times the plants; its NCBI and ALA genus checks start fresh. Later runs rerun only the steps whose code, configuration or inputs changed. Any edit to `ala_crabs.yml` reruns almost everything, because every step reads it.
+For Example 1, the first run takes about 6 hours: roughly 2.5 hours of local steps (SQLite import, filtering, region flags, names) and about 3 hours for the NCBI checks of ~26,000 names. A full rerun with the NCBI results cached takes about 3.5 hours. For Example 2 the first run took about 5 h 40 min: about 45 minutes of local steps and 4 h 55 min for the NCBI check of 39,923 species (no cache yet); the second pass after the review took about 20 minutes. Later runs rerun only the steps whose code, configuration or inputs changed. Any edit to `ala_crabs.yml` reruns almost everything, because every step reads it.
 
 ### Setting up from Git on another machine
 
@@ -51,7 +51,7 @@ Git holds the code, the configs, the decisions, the ALA metadata and the trackin
 
 1. `renv::restore()`.
 2. Get the ALA ZIP of the example from its DOIs (or copy it) to the path in `input.combined_zip` ([Example 1](#example-1-pollen-its-list-for-nsw-and-qld-seed-plants), [Example 2](#example-2-coi-list-for-nsw-and-qld-arthropods-without-crustaceans)).
-3. Restore the pinned authority file: `Rscript Scripts/prepare_apc.R` or `Rscript Scripts/prepare_afd_from_ala.R`. If the server has a newer version by then, the script stops, because the pinned one can no longer be downloaded: copy the CSV (for the AFD, also its `AFD-ALA-arthropoda-<date>/` folder) from the machine that made it.
+3. Restore the pinned authority file: `Rscript Scripts/prepare/prepare_apc.R` or `Rscript Scripts/prepare/prepare_afd_from_ala.R`. If the server has a newer version by then, the script stops, because the pinned one can no longer be downloaded: copy the CSV (for the AFD, also its `AFD-ALA-arthropoda-<date>/` folder) from the machine that made it.
 4. Create `Scripts/config/secrets.env` (step 6 above).
 5. Copy the example config to `ala_crabs.yml` if needed, and run `tar_make()`. The intermediate files, the `_targets/` store and the NCBI caches are rebuilt; the first run takes the full time.
 
@@ -198,7 +198,7 @@ For another group, set `exclude_phyla`, `exclude_classes`, `exclude_orders` and 
 
 | Key | What it does |
 |---|---|
-| `authority`, `authority_file` | Name authority: `APC`, `AFD` or `none`, and the path of its CSV, made with `Scripts/prepare_apc.R` or `Scripts/prepare_afd_from_ala.R` and pinned by its tracking file ([Name authority file](#name-authority-file-apc-or-afd)). |
+| `authority`, `authority_file` | Name authority: `APC`, `AFD` or `none`, and the path of its CSV, made with `Scripts/prepare/prepare_apc.R` or `Scripts/prepare/prepare_afd_from_ala.R` and pinned by its tracking file ([Name authority file](#name-authority-file-apc-or-afd)). |
 | `manual_decisions` | The decision file ([Manual review](#manual-review)): `Scripts/data/manual/taxonomy_decisions_its.csv` (Example 1), `Scripts/data/manual/taxonomy_decisions_coi.csv` (Example 2). |
 | `secrets_file` | `Scripts/config/secrets.env` with `NCBI_EMAIL` and `NCBI_API_KEY`. |
 | `request_interval_seconds` | Pause between NCBI requests per worker. |
@@ -311,8 +311,8 @@ The pipeline checks every name against a national name authority and replaces sy
 
 | Authority | Script | Pinned file (example) |
 |---|---|---|
-| APC (plants, Example 1) | [`Scripts/prepare_apc.R`](Scripts/prepare_apc.R) | `ALA_Records/APC-taxon-2026-11-22-4420.csv` |
-| AFD (arthropods without crustaceans, Example 2) | [`Scripts/prepare_afd_from_ala.R`](Scripts/prepare_afd_from_ala.R) | `ALA_Records/AFD-ALA-arthropoda-20261128.csv` |
+| APC (plants, Example 1) | [`Scripts/prepare/prepare_apc.R`](Scripts/prepare/prepare_apc.R) | `ALA_Records/APC-taxon-2026-11-22-4420.csv` |
+| AFD (arthropods without crustaceans, Example 2) | [`Scripts/prepare/prepare_afd_from_ala.R`](Scripts/prepare/prepare_afd_from_ala.R) | `ALA_Records/AFD-ALA-arthropoda-20261128.csv` |
 
 | Taxon group | `taxonomy.authority` | Source | `taxon.ncbi_root_taxid` |
 |---|---|---|---|
@@ -328,24 +328,39 @@ The version in use is the file in `taxonomy.authority_file` of the config. Next 
 - **The scripts without options never change the version.** If the pinned file is there and matches, they report `ok`. If it is missing, they download the current file and keep it only if its checksum equals the pinned one (the AFD file is rebuilt from its raw download if that is still there). Both servers only provide the current version, so once it has changed upstream the pinned file cannot be downloaded again: copy it from the machine that made it.
 - **`--update`** downloads the current file and compares its structure with the pinned version. If the structure is the same, it writes the new file under a new name with its tracking file and sets `taxonomy.authority_file` in the example config (and in `ala_crabs.yml` if that pointed to the same file). If the structure differs, it stops, lists the differences, and changes nothing; then check the reader (`read_apc()` / `read_afd()`) against the new file first.
 
-To update the authority and share it:
+**Running the scripts.** Each script is run on its own, and only for its authority (from any folder inside the project; files are found with `here::here()`, and the paths written to the config stay relative): `prepare_apc.R` for the APC (Example 1), `prepare_afd_from_ala.R` for the AFD (Example 2). They are not part of `tar_make()`.
+
+From the R console (no path to `Rscript` needed; `R.home()` finds it on any machine; the script paths are relative to the project root, or use `here::here("Scripts/prepare/prepare_apc.R")`):
 
 ```r
-# on the machine that updates (example: APC)
-#   Rscript Scripts/prepare_apc.R --update
-# then commit the changed config(s) and the new tracking file, e.g.
-#   git add Scripts/config/ala_crabs_its_plants.yml ALA_Records/APC-taxon-<date>-<n>_download_info.txt
-#   git commit -m "APC version <date>"; git push
-# on another machine
-#   git pull
-#   Rscript Scripts/prepare_apc.R      # fetches the same file if the server still has it, else copy it
+rscript <- file.path(R.home("bin"), "Rscript")
+# check the pinned version (no change)
+system2(rscript, "Scripts/prepare/prepare_apc.R")
+system2(rscript, "Scripts/prepare/prepare_afd_from_ala.R")
+# take a newer version
+system2(rscript, c("Scripts/prepare/prepare_apc.R", "--update"))
+system2(rscript, c("Scripts/prepare/prepare_afd_from_ala.R", "--update"))
 ```
 
-An update reruns the name matching and everything after it.
+`source("Scripts/prepare/prepare_apc.R")` also works but only checks the pinned version; `source()` cannot pass `--update`. From PowerShell: `Rscript Scripts/prepare/prepare_apc.R --update` (see [Running from PowerShell](#running-from-powershell) if `Rscript` is not on the PATH).
+
+To update the authority and share it:
+
+1. Run the script with `--update`. It prints the new file and the config(s) it changed, e.g. `taxonomy.authority_file` in `ala_crabs_its_plants.yml` (and in `ala_crabs.yml` if that pointed to the same file). If the structure differs, it stops and changes nothing.
+2. If the example is the active config, copy it to `ala_crabs.yml` again (or check that the script changed both), then run `tar_make()`: the name matching and everything after it rerun.
+3. Commit the changed config(s) and the new tracking file and push:
+
+   ```bash
+   git add Scripts/config/ala_crabs_its_plants.yml ALA_Records/APC-taxon-<date>-<n>_download_info.txt
+   git commit -m "APC version <date>"
+   git push
+   ```
+
+4. On another machine: `git pull`, then run the script without `--update`. It fetches the same file if the server still provides it; otherwise copy the CSV (for the AFD also its `AFD-ALA-arthropoda-<date>/` folder) from the first machine.
 
 ### Plants: Australian Plant Census (APC)
 
-`Rscript Scripts/prepare_apc.R` (or `source("Scripts/prepare_apc.R")`) checks or restores the pinned **APC Taxon** export (CSV, about 100 MB, 114,000 rows); `--update` gets the current one. It downloads <https://biodiversity.org.au/nsl/services/export/taxonCsv>, the same file as the "APC Taxon" link on <https://biodiversity.org.au/nsl/services/export/index>, and saves it under the server's file name, e.g. `APC-taxon-2026-11-28-1134.csv` (download date and time). If the site answers with its human-verification page instead of the CSV, the script stops; then download **APC Taxon** by hand from the export page, save it in `ALA_Records/` without renaming, and write its tracking file with `write_download_info()` (as was done for the Example 1 file, downloaded by hand on 2026-11-22). The APC version is taken from the file's `modified` column and written to `authority_version` (Example 1: APC 2026-11-17).
+`Rscript Scripts/prepare/prepare_apc.R` (or `source("Scripts/prepare/prepare_apc.R")`) checks or restores the pinned **APC Taxon** export (CSV, about 100 MB, 114,000 rows); `--update` gets the current one. It downloads <https://biodiversity.org.au/nsl/services/export/taxonCsv>, the same file as the "APC Taxon" link on <https://biodiversity.org.au/nsl/services/export/index>, and saves it under the server's file name, e.g. `APC-taxon-2026-11-28-1134.csv` (download date and time). If the site answers with its human-verification page instead of the CSV, the script stops; then download **APC Taxon** by hand from the export page, save it in `ALA_Records/` without renaming, and write its tracking file with `write_download_info()` (as was done for the Example 1 file, downloaded by hand on 2026-11-22). The APC version is taken from the file's `modified` column and written to `authority_version` (Example 1: APC 2026-11-17).
 
 ```yaml
 taxonomy:
@@ -361,7 +376,7 @@ The AFD website exports at most **1,000 taxa per download** ("Bulk data limit ex
 
 **Small group (up to 1,000 taxa), from the AFD website:** open the AFD page of the group, e.g. <https://biodiversity.org.au/afd/taxa/VESPIDAE>, download the group's checklist as CSV (a file like `AFD-20261125T151017.csv`), save it in `ALA_Records/` without renaming, and set `taxonomy.authority: AFD`, `taxonomy.authority_file` and `taxon.ncbi_root_taxid` (33208 animals, 6656 arthropods). Such a file has no tracking file unless you write one; `tar_make()` then warns that its version is not pinned.
 
-**Arthropods without crustaceans (Example 2), from the ALA species index:** ALA builds its animal taxonomy from the current AFD; every taxon carries its AFD GUID, the AFD classification and its AFD synonyms. `Rscript Scripts/prepare_afd_from_ala.R` (or `source(...)`) checks or rebuilds the pinned file; `--update` gets the current index. It downloads
+**Arthropods without crustaceans (Example 2), from the ALA species index:** ALA builds its animal taxonomy from the current AFD; every taxon carries its AFD GUID, the AFD classification and its AFD synonyms. `Rscript Scripts/prepare/prepare_afd_from_ala.R` (or `source(...)`) checks or rebuilds the pinned file; `--update` gets the current index. It downloads
 `https://bie-ws.ala.org.au/ws/download?q=*&fq=idxtype:TAXON&fq=rk_phylum:ARTHROPODA&fq=-rk_subphylum:CRUSTACEA&fq=rank:(species OR subspecies)`
 into `ALA_Records/AFD-ALA-arthropoda-<YYYYMMDD>/bie_download.csv` and converts it to the AFD checklist format in `AFD-ALA-arthropoda-<YYYYMMDD>.csv`; the conversion is deterministic, so the same raw download always gives the same file (same md5). Only rows with `datasetName` `AFD` are kept: ALA's own additions (lists "Taxonomic Additions - ... 2025", 1,396 names, e.g. exotic biosecurity species) are dropped. Synonyms come from the ALA field `additionalNames`. The pinned download of 2026-11-28 gave 82,915 accepted AFD names (81,069 species, 1,846 subspecies; Insecta 72,486, Arachnida 8,598, the rest Diplopoda, Pycnogonida, Collembola, Chilopoda, Pauropoda, Entognatha, Symphyla) and 59,938 synonyms. All 239 names of the AFD website export for Vespidae (`AFD-20261125T151017.csv`) are in it with the same accepted names. Structure compared on `--update`: the raw download's column names and the values of `taxonRank` and `taxonomicStatus`.
 
@@ -517,13 +532,15 @@ The NCBI and ALA genus caches survive `tar_destroy()`, so names already checked 
 
 ### Running from PowerShell
 
-`Rscript` is often not on the PATH on Windows; on the development PC it is `C:/Program Files/R/R-4.6.2/bin/Rscript.exe`. PowerShell strips double quotes inside an argument, so use single quotes inside the R code:
+`Rscript` is often not on the PATH on Windows. Either add the `bin` folder of your R installation to the PATH, or call `Rscript.exe` with its full path in place of `Rscript` below (`file.path(R.home("bin"), "Rscript")` in R shows it). No path of a particular machine is written in this repository. PowerShell strips double quotes inside an argument, so use single quotes inside the R code:
 
 ```powershell
-& "C:/Program Files/R/R-4.6.2/bin/Rscript.exe" -e "targets::tar_make(script = 'Scripts/_targets.R')"
+Rscript -e "targets::tar_make(script = 'Scripts/_targets.R')"
 ```
 
 Writing `-e 'targets::tar_make(script = "Scripts/_targets.R")'` fails in PowerShell with `unexpected symbol`.
+
+Everything can also be run from the R console in the project root, without any path to `Rscript`: `targets::tar_make(script = "Scripts/_targets.R")`, and for the prepare scripts `system2(file.path(R.home("bin"), "Rscript"), ...)` ([Version pinning](#version-pinning-tracking-files)).
 
 ### Report needs pandoc
 
@@ -583,7 +600,7 @@ The CSVs of both downloads were renamed by hand to the part names above and zipp
 
 ## Example 2: COI list for NSW and QLD arthropods without crustaceans
 
-Config: [`Scripts/config/ala_crabs_coi_arthropods.yml`](Scripts/config/ala_crabs_coi_arthropods.yml) (copy it to `ala_crabs.yml` to run it). Purpose: a COI reference list of the NSW and QLD arthropods without crustaceans (insects, arachnids, myriapods, springtails, sea spiders and the other non-crustacean classes). First run started on 2026-11-28 (no CRABS list yet): 73,638 names included automatically and 125 doubtful names for review; 39,923 species go to the NCBI COI check.
+Config: [`Scripts/config/ala_crabs_coi_arthropods.yml`](Scripts/config/ala_crabs_coi_arthropods.yml) (copy it to `ala_crabs.yml` to run it). Purpose: a COI reference list of the NSW and QLD arthropods without crustaceans (insects, arachnids, myriapods, springtails, sea spiders and the other non-crustacean classes). First run 2026-11-28/29, see Results below.
 
 **Data.** Two ALA occurrence downloads made on 2026-11-28 with ALA species group **Arthropods**, one per state, with the same filters: no fossil or eDNA records, no duplicates across datasets, no cultivated or captive records, no taxon-match problems, no absence records, no records needing identification, no records before 1700, no records with open user assertions or coordinate problems (0,0, swapped or negated, state or country centroid), spatially valid only, fewer than 3 environmental outlier layers, coordinate uncertainty up to 10 km. The full query is in each metadata folder's `README.html`.
 
@@ -629,6 +646,10 @@ output:                               # all paths under Scripts/data/derived/coi
 - **Genus expansion:** the AFD file has no distributions, so `crabs.expand_genus_without_distribution: false` skips it (with `true`, genus-level names would add all AFD species of the genus, Australia-wide). NCBI phrase names work either way.
 - **COI query** tested on NCBI Nucleotide on 2026-11-28: *Apis mellifera* 2,712 sequences, *Tetragonula carbonaria* 104, *Polistes humilis* 12. A new marker and taxon mean a fresh NCBI run and fresh ALA genus checks; the plant caches are not reused.
 
+**Manual review conventions** (reviewer MR), as in Example 1 where they overlap: `cf.` (species hard to identify): the binomial, rank `species`, include; `aff.`, `nr.`, `sp. nov.`, unpublished forms and phrase names: the plain genus, rank `genus`, include; `Species ?`: the binomial, include; species groups (`spp group`): the binomial, include; a/b names and complexes: exclude, reason `rejected`. Result: 125 names reviewed, 91 included as species, 10 as genus, 24 excluded.
+
+**Results.** First run of 2026-11-28/29 (clean start for this example: local steps about 45 min, NCBI check 4 h 55 min; second pass with the 125 decisions: 15 min of NCBI queries): 3,192,012 raw records, 2,246,175 target records, 73,763 normalised names, 73,739 included (73,638 automatically, 101 by review); **39,184 species in the CRABS list**, including 1 phrase name that NCBI lists as a taxon and no named hybrids; 25,874 names matched to NCBI Taxonomy, 30,787 without a match; **10,109 species in the list with at least one COI sequence at NCBI** (26%; of the 39,930 checked names, 10,133); 3,808 species flagged `fnq_only` (3,231 in the list, kept). No genus expansion (AFD without distributions). No target ended with a warning or error. All numbers are in `Scripts/output/coi/audit/qc_summary.csv`. ALA has *Scenopinus birói* and *S. biroi*; the list is written in ASCII, so they are one line. `genus_level_included` in the QC summary is 10 (the genus-level decisions).
+
 ## Repository
 
 Tracked in Git: the code in `Scripts/`, the configuration, the manual inputs (`Scripts/data/manual/`: decision files, `fern_lycophyte_genera.txt`), the READMEs, `LICENSE`, `.Rprofile`, `.here`, `renv.lock` with `renv/activate.R` and `renv/settings.json`, the ALA download metadata (citation, DOI, headings, search settings), the `*_download_info.txt` tracking files of the authority CSVs, and the small final outputs (`crabs_species_list.txt`, `exclusions.csv`, `ncbi_unmatched.csv`, `qc_summary.csv`, `region_flagged_species.csv`, `genus_expansion_species.csv`) of both examples (`Scripts/output/its/` and `Scripts/output/coi/`), and the decision files `taxonomy_decisions_its.csv` and `taxonomy_decisions_coi.csv`.
@@ -646,8 +667,8 @@ ALA/
 │   ├── config/ala_crabs_its_plants.yml      (Example 1)
 │   ├── config/ala_crabs_coi_arthropods.yml  (Example 2)
 │   ├── config/secrets.env.example     (template for config/secrets.env)
-│   ├── prepare_apc.R                  (APC authority file: check, restore, --update)
-│   ├── prepare_afd_from_ala.R         (AFD authority file for arthropods: check, rebuild, --update)
+│   ├── prepare/prepare_apc.R          (APC authority file: check, restore, --update; run by hand)
+│   ├── prepare/prepare_afd_from_ala.R (AFD authority file for arthropods: check, rebuild, --update; run by hand)
 │   ├── workflow_helpers/              (helpers_*.R functions; helpers_authority_files.R = version pinning)
 │   ├── analysis/05_filtering_summary.Rmd
 │   ├── data/manual/                   (taxonomy_decisions*.csv, fern_lycophyte_genera.txt)
@@ -670,12 +691,13 @@ The ALA occurrence data are licensed by their providers, mostly CC-BY.
 
 - **Unreleased**: Example 2 (COI, NSW and QLD arthropods without crustaceans).
   - Two example configs, `ala_crabs_its_plants.yml` (Example 1) and `ala_crabs_coi_arthropods.yml` (Example 2); the active config must be `ala_crabs.yml`.
-  - `Scripts/prepare_afd_from_ala.R`: arthropod AFD names and synonyms from the ALA species index (the AFD website exports at most 1,000 taxa). `Scripts/prepare_apc.R`: the APC Taxon export by script (no manual download needed).
+  - `Scripts/prepare/prepare_afd_from_ala.R`: arthropod AFD names and synonyms from the ALA species index (the AFD website exports at most 1,000 taxa). `Scripts/prepare/prepare_apc.R`: the APC Taxon export by script (no manual download needed).
   - Authority versions pinned by tracking files `<file>_download_info.txt` in Git (md5 and structure); `tar_make()` stops if the authority file does not match; `--update` takes a newer version only if its structure is unchanged (`helpers_authority_files.R`).
   - Report folder configurable (`output.report_dir`); the report reads all paths from `output:` instead of fixed paths.
   - Each example has its own folders: Example 1 moved to `Scripts/data/derived/its/`, `Scripts/output/its/` and `taxonomy_decisions_its.csv` (was `Scripts/data/derived/`, `Scripts/output/`, `taxonomy_decisions.csv`); Example 2 uses `coi/` and `taxonomy_decisions_coi.csv`. `.gitignore` tracks the final outputs of both.
   - COI query tested on NCBI Nucleotide. README: setup from Git on another machine, Example 2 data, settings and citations.
   - Fixes: a missing decision file (first run of a new example) no longer stops `validated_decisions` (`lapply(required, character)` in `helpers_validation.R` and `helpers_taxonomy.R`); `read_afd()` reads UTF-8 files as UTF-8 and removes control characters from name parts.
+- Prepare scripts moved to `Scripts/prepare/` (run by hand; `workflow_helpers/` holds only function files sourced by `_targets.R`). The name parser accepts epithets with diacritics (*Scenopinus birói*); the CRABS list is written in ASCII, so spelling variants such as `birói`/`biroi` give one line. QC metric `genus_level_included` now counts included names with accepted rank genus.
 - **1.0.4 (2026-11-25)**: genus expansion, Australian fauna (AFD) support, config cleanup; first published version.
   - Genus expansion for plants and fauna (`crabs.expand_genus_from_authority`, `crabs.expand_genus_without_distribution`, `taxonomy.authority_states`, `taxonomy.authority_state_qualifiers_excluded`) and NCBI phrase names (`crabs.keep_ncbi_phrase_names`) for included genus-level names; audit `genus_expansion_species.csv`.
   - `target.candidate_fields` and `crabs.include_decisions` now used by the code; unused keys removed (`taxonomy.primary_source`, `taxonomy.primary_source_version`, `target.retain_ambiguous_names`, `target.retain_infraspecific`).

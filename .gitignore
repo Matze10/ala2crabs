@@ -105,3 +105,7 @@ docs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---- Local copies of results (not tracked) --------------------------------------
+# A personal snapshot of Scripts/output/; the final files are tracked there.
+ALA_Records/ala2crabs_results/

@@ -27,12 +27,12 @@
 #   NAME_LAST_UPDATE / TAXON_LAST_UPDATE (download date).
 #
 # Version pinning (helpers_authority_files.R), as in prepare_apc.R:
-#   Rscript Scripts/prepare_afd_from_ala.R
+#   Rscript Scripts/prepare/prepare_afd_from_ala.R
 #       Never changes the version. Checks the pinned file (taxonomy.authority_file
 #       of the config). If it is missing, rebuilds it from the raw download, or
 #       downloads the current index and keeps it only if its md5 equals the pinned
 #       raw_md5 (otherwise stops: copy the pinned files from another machine).
-#   Rscript Scripts/prepare_afd_from_ala.R --update
+#   Rscript Scripts/prepare/prepare_afd_from_ala.R --update
 #       Downloads the current index and compares its structure (columns and the
 #       values of taxonRank, taxonomicStatus) with the pinned download. Same
 #       structure: writes AFD-ALA-arthropoda-<today> with its tracking file and
@@ -41,10 +41,14 @@
 #       tracking file and push. Different structure: stops; nothing is changed.
 #   --config <file>   config with the pinned file (default Scripts/config/ala_crabs_coi_arthropods.yml)
 #
-# Usage (from the project root): Rscript Scripts/prepare_afd_from_ala.R [--update] [--config <file>]
+# Usage: Rscript Scripts/prepare/prepare_afd_from_ala.R [--update] [--config <file>]
+# Works from any folder inside the project: files are found with here::here().
+# Paths written to the config and in messages stay relative to the project root,
+# so no machine-specific path ends up in Git.
 
 suppressMessages(library(data.table))
-source("Scripts/workflow_helpers/helpers_authority_files.R")
+h <- function(p) here::here(p)  # project-relative path -> file on this machine
+source(h("Scripts/workflow_helpers/helpers_authority_files.R"))
 
 url <- paste0(
   "https://bie-ws.ala.org.au/ws/download?q=*",
@@ -142,32 +146,32 @@ convert <- function(raw_file, out_file, stamp) {
 }
 
 # ---- Pinned version ----------------------------------------------------------
-pinned <- yaml::read_yaml(config_file)$taxonomy$authority_file
+pinned <- yaml::read_yaml(h(config_file))$taxonomy$authority_file
 if (is.null(pinned) || !nzchar(pinned)) stop("no taxonomy.authority_file in ", config_file)
-info <- read_download_info(pinned)
+info <- read_download_info(h(pinned))
 if (is.null(info) || any(is.na(info[c("md5", "raw_md5")]))) stop("no tracking file with md5 and raw_md5 lines for ", pinned)
 p <- paths_for(sub("^AFD-ALA-arthropoda-([0-9]+)[.]csv$", "\\1", basename(pinned)))
 
 # Run as a function so that source() returns instead of ending the R session.
 main <- function() {
 if (!update) {
-  if (file.exists(pinned) && file_md5(pinned) == info["md5"]) {
+  if (file.exists(h(pinned)) && file_md5(h(pinned)) == info["md5"]) {
     message("ok: ", pinned, " is the pinned version (md5 ", info["md5"], ")"); return(invisible(NULL))
   }
-  if (file.exists(pinned)) stop(pinned, " does not match its pinned md5 ", info["md5"], ". Restore the pinned file.")
-  if (!file.exists(p$raw)) {
+  if (file.exists(h(pinned))) stop(pinned, " does not match its pinned md5 ", info["md5"], ". Restore the pinned file.")
+  if (!file.exists(h(p$raw))) {
     d <- download_raw()
     if (d$md5 != info["raw_md5"]) {
       stop("the current ALA index (md5 ", d$md5, ") is not the pinned download (raw_md5 ", info["raw_md5"],
            "); ALA no longer provides it. Copy ", p$raw, " or ", pinned, " from another machine, or ",
            "switch to the current index with --update.")
     }
-    dir.create(p$raw_dir, recursive = TRUE, showWarnings = FALSE)
-    file.copy(d$tmp, p$raw)
+    dir.create(h(p$raw_dir), recursive = TRUE, showWarnings = FALSE)
+    file.copy(d$tmp, h(p$raw))
   }
-  if (file_md5(p$raw) != info["raw_md5"]) stop(p$raw, " does not match its pinned raw_md5 ", info["raw_md5"])
-  convert(p$raw, pinned, p$stamp)
-  if (file_md5(pinned) != info["md5"]) stop("rebuilt ", pinned, " does not match its pinned md5 ", info["md5"])
+  if (file_md5(h(p$raw)) != info["raw_md5"]) stop(p$raw, " does not match its pinned raw_md5 ", info["raw_md5"])
+  convert(h(p$raw), h(pinned), p$stamp)
+  if (file_md5(h(pinned)) != info["md5"]) stop("rebuilt ", pinned, " does not match its pinned md5 ", info["md5"])
   message("rebuilt pinned version: ", pinned)
   return(invisible(NULL))
 }
@@ -175,8 +179,8 @@ if (!update) {
 # ---- --update ----------------------------------------------------------------
 pinned_sig <- info[grepl("^raw_(columns|values_)", names(info))]
 if (!length(pinned_sig)) {
-  if (!file.exists(p$raw)) stop("no raw_ structure lines in the tracking file of ", pinned, " and ", p$raw, " is missing")
-  pinned_sig <- structure_signature(p$raw, raw_value_cols, prefix = "raw_")
+  if (!file.exists(h(p$raw))) stop("no raw_ structure lines in the tracking file of ", pinned, " and ", p$raw, " is missing")
+  pinned_sig <- structure_signature(h(p$raw), raw_value_cols, prefix = "raw_")
   pinned_sig <- pinned_sig[names(pinned_sig) != "raw_rows"]
 }
 d <- download_raw()
@@ -188,18 +192,18 @@ if (length(diffs)) {
        "Differences:\n  ", paste(diffs, collapse = "\n  "), "\nCheck the conversion before using it.")
 }
 n <- paths_for(format(Sys.Date(), "%Y%m%d"))
-if (file.exists(n$raw_dir) || file.exists(n$out)) stop(n$raw_dir, " or ", n$out, " exists already; not overwritten")
-dir.create(n$raw_dir, recursive = TRUE)
-file.copy(d$tmp, n$raw)
-out <- convert(n$raw, n$out, n$stamp)
-write_download_info(n$out, c(url = url, downloaded = d$time,
+if (file.exists(h(n$raw_dir)) || file.exists(h(n$out))) stop(n$raw_dir, " or ", n$out, " exists already; not overwritten")
+dir.create(h(n$raw_dir), recursive = TRUE)
+file.copy(d$tmp, h(n$raw))
+out <- convert(h(n$raw), h(n$out), n$stamp)
+write_download_info(h(n$out), c(url = url, downloaded = d$time,
                              raw_file = paste0(basename(n$raw_dir), "/", basename(n$raw)), raw_md5 = d$md5, new_sig,
-                             file = basename(n$out), md5 = file_md5(n$out), rows = as.character(nrow(out))))
+                             file = basename(n$out), md5 = file_md5(h(n$out)), rows = as.character(nrow(out))))
 changed <- config_file
-set_authority_file(config_file, n$out)
-if (file.exists(active_config) && normalizePath(active_config) != normalizePath(config_file) &&
-    identical(yaml::read_yaml(active_config)$taxonomy$authority_file, pinned)) {
-  set_authority_file(active_config, n$out); changed <- c(changed, active_config)
+set_authority_file(h(config_file), n$out)
+if (file.exists(h(active_config)) && normalizePath(h(active_config)) != normalizePath(h(config_file)) &&
+    identical(yaml::read_yaml(h(active_config))$taxonomy$authority_file, pinned)) {
+  set_authority_file(h(active_config), n$out); changed <- c(changed, active_config)
 }
 message("same structure as the pinned download; new version: ", n$out)
 message("taxonomy.authority_file set to ", n$out, " in: ", paste(changed, collapse = ", "))

@@ -12,11 +12,11 @@
 # taxonomy.authority_file of the config, pinned by the MD5 checksum and the
 # structure in its tracking file ALA_Records/<file>_download_info.txt (in Git).
 #
-#   Rscript Scripts/prepare_apc.R
+#   Rscript Scripts/prepare/prepare_apc.R
 #       Never changes the version. Checks the pinned file; if it is missing,
 #       downloads the current export and keeps it only if its md5 equals the
 #       pinned one (otherwise stops: copy the pinned file from another machine).
-#   Rscript Scripts/prepare_apc.R --update
+#   Rscript Scripts/prepare/prepare_apc.R --update
 #       Downloads the current export and compares its structure (columns and
 #       the values of taxonomicStatus, taxonRank, nameType) with the pinned
 #       version. Same structure: writes it under the server's file name (e.g.
@@ -28,9 +28,13 @@
 #       and lists the differences; nothing is changed.
 #   --config <file>   config with the pinned file (default Scripts/config/ala_crabs_its_plants.yml)
 #
-# Usage (from the project root): Rscript Scripts/prepare_apc.R [--update] [--config <file>]
+# Usage: Rscript Scripts/prepare/prepare_apc.R [--update] [--config <file>]
+# Works from any folder inside the project: files are found with here::here().
+# Paths written to the config and in messages stay relative to the project root,
+# so no machine-specific path ends up in Git.
 
-source("Scripts/workflow_helpers/helpers_authority_files.R")
+h <- function(p) here::here(p)  # project-relative path -> file on this machine
+source(h("Scripts/workflow_helpers/helpers_authority_files.R"))
 
 url <- "https://biodiversity.org.au/nsl/services/export/taxonCsv"
 out_dir <- "ALA_Records"
@@ -41,9 +45,9 @@ args <- commandArgs(trailingOnly = TRUE)
 update <- "--update" %in% args
 config_file <- if ("--config" %in% args) args[which(args == "--config") + 1L] else "Scripts/config/ala_crabs_its_plants.yml"
 
-pinned <- yaml::read_yaml(config_file)$taxonomy$authority_file
+pinned <- yaml::read_yaml(h(config_file))$taxonomy$authority_file
 if (is.null(pinned) || !nzchar(pinned)) stop("no taxonomy.authority_file in ", config_file)
-info <- read_download_info(pinned)
+info <- read_download_info(h(pinned))
 if (is.null(info) || is.na(info["md5"])) stop("no tracking file with an md5 line for ", pinned, ": version not pinned")
 
 # Download the current export into a temporary file.
@@ -67,8 +71,8 @@ download_current <- function() {
 # Run as a function so that source() returns instead of ending the R session.
 main <- function() {
 if (!update) {
-  if (file.exists(pinned)) {
-    if (file_md5(pinned) == info["md5"]) { message("ok: ", pinned, " is the pinned version (md5 ", info["md5"], ")"); return(invisible(NULL)) }
+  if (file.exists(h(pinned))) {
+    if (file_md5(h(pinned)) == info["md5"]) { message("ok: ", pinned, " is the pinned version (md5 ", info["md5"], ")"); return(invisible(NULL)) }
     stop(pinned, " does not match its pinned md5 ", info["md5"], ". Restore the pinned file.")
   }
   d <- download_current()
@@ -77,7 +81,7 @@ if (!update) {
          " (md5 ", info["md5"], "); the server no longer provides it. Copy the pinned file from another ",
          "machine, or switch to the current export with --update.")
   }
-  if (!file.copy(d$tmp, pinned)) stop("could not write ", pinned)
+  if (!file.copy(d$tmp, h(pinned))) stop("could not write ", pinned)
   message("restored pinned version: ", pinned)
   return(invisible(NULL))
 }
@@ -85,8 +89,8 @@ if (!update) {
 # --update ---------------------------------------------------------------------
 pinned_sig <- info[grepl("^(columns|values_)", names(info))]
 if (!length(pinned_sig)) {
-  if (!file.exists(pinned)) stop("no structure lines in the tracking file of ", pinned, " and the file is missing")
-  pinned_sig <- structure_signature(pinned, value_cols)
+  if (!file.exists(h(pinned))) stop("no structure lines in the tracking file of ", pinned, " and the file is missing")
+  pinned_sig <- structure_signature(h(pinned), value_cols)
   pinned_sig <- pinned_sig[names(pinned_sig) != "rows"]
 }
 d <- download_current()
@@ -100,15 +104,15 @@ if (length(diffs)) {
 }
 if (as.numeric(new_sig["rows"]) < 100000) stop("APC export has only ", new_sig["rows"], " rows")
 
-dest <- file.path(out_dir, d$fname)
-if (file.exists(dest)) stop(dest, " exists already; not overwritten")
-if (!file.copy(d$tmp, dest)) stop("could not write ", dest)
-write_download_info(dest, c(url = url, downloaded = d$time, file = d$fname, md5 = d$md5, new_sig))
+dest <- file.path(out_dir, d$fname)  # relative: this is what goes into the config
+if (file.exists(h(dest))) stop(dest, " exists already; not overwritten")
+if (!file.copy(d$tmp, h(dest))) stop("could not write ", dest)
+write_download_info(h(dest), c(url = url, downloaded = d$time, file = d$fname, md5 = d$md5, new_sig))
 changed <- config_file
-set_authority_file(config_file, dest)
-if (file.exists(active_config) && normalizePath(active_config) != normalizePath(config_file) &&
-    identical(yaml::read_yaml(active_config)$taxonomy$authority_file, pinned)) {
-  set_authority_file(active_config, dest); changed <- c(changed, active_config)
+set_authority_file(h(config_file), dest)
+if (file.exists(h(active_config)) && normalizePath(h(active_config)) != normalizePath(h(config_file)) &&
+    identical(yaml::read_yaml(h(active_config))$taxonomy$authority_file, pinned)) {
+  set_authority_file(h(active_config), dest); changed <- c(changed, active_config)
 }
 message("same structure as ", basename(pinned), "; new version: ", dest, " (", new_sig["rows"], " rows)")
 message("taxonomy.authority_file set to ", dest, " in: ", paste(changed, collapse = ", "))

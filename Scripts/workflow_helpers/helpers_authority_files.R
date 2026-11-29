@@ -11,7 +11,7 @@
 #
 # The md5 pins the version: tar_make() stops if the file does not match it
 # (check_pinned_md5(), used by authority_input() in helpers_synonyms.R).
-# The structure lines let Scripts/prepare_apc.R and prepare_afd_from_ala.R
+# The structure lines let Scripts/prepare/prepare_apc.R and prepare_afd_from_ala.R
 # accept a newer download (--update) only if it has the same structure.
 
 download_info_path <- function(csv) sub("[.]csv$", "_download_info.txt", csv)
