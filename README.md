@@ -1,10 +1,10 @@
 ---
-version: 1.0.4
-modified: 2026-11-28
+version: 1.1.0
+modified: 2026-12-03
 ---
 # ALA to CRABS: species lists for reference databases from Atlas of Living Australia records
 
-Version 1.0.4 (2026-11-25), with unreleased changes of 2026-11-28 (Example 2, pinned authority files). See [Version history](#version-history).
+Version 1.1.0 (2026-12-03). See [Version history](#version-history).
 
 This pipeline turns an Atlas of Living Australia (ALA) occurrence download into a reviewed species list for a CRABS (Creating Reference databases for Amplicon-Based Sequencing) reference database. It filters the records to the taxon you configure, cleans and canonicalises the names, resolves synonyms against a national name authority and NCBI Taxonomy, sends only doubtful names to manual review, counts the NCBI sequences of your barcode marker for every species, and writes one species per line in the spelling CRABS needs. Taxon, marker, filters and region flags are all set in one YAML file.
 
@@ -703,7 +703,7 @@ The ALA occurrence data are licensed by their providers, mostly CC-BY.
 
 ## Version history
 
-- **Unreleased**: Example 2 (COI, NSW and QLD arthropods without crustaceans).
+- **1.1.0 (2026-12-03)**: Example 2 (COI, NSW and QLD arthropods without crustaceans), pinned name authority files; first release archived on Zenodo.
   - Two example configs, `ala_crabs_its_plants.yml` (Example 1) and `ala_crabs_coi_arthropods.yml` (Example 2); the active config must be `ala_crabs.yml`.
   - `Scripts/prepare/prepare_afd_from_ala.R`: arthropod AFD names and synonyms from the ALA species index (the AFD website exports at most 1,000 taxa). `Scripts/prepare/prepare_apc.R`: the APC Taxon export by script (no manual download needed).
   - Authority versions pinned by tracking files `<file>_download_info.txt` in Git (md5 and structure); `tar_make()` stops if the authority file does not match; `--update` takes a newer version only if its structure is unchanged (`helpers_authority_files.R`).

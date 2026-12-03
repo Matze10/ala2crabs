@@ -1,0 +1,21 @@
+{
+  "title": "ala2crabs: species lists for CRABS reference databases from Atlas of Living Australia records",
+  "upload_type": "dataset",
+  "version": "1.1.0",
+  "description": "An R targets pipeline that turns Atlas of Living Australia (ALA) occurrence downloads into a reviewed species list for building reference databases with CRABS. Names are cleaned, resolved against a national name authority (Australian Plant Census or Australian Faunal Directory) and NCBI Taxonomy, doubtful names go to manual review, and the number of NCBI sequences is counted for a configurable barcode marker. Taxon, marker, name authority and region flags are set in one configuration file. The archive includes two worked examples for New South Wales and Queensland (seed plants and arthropods), with their pinned name authority files and final species lists.",
+  "creators": [
+    {
+      "name": "Reese, Matthias A.",
+      "affiliation": "School of Environment and Science, Griffith University, Brisbane South (Nathan) Campus, Brisbane, QLD 4111, Australia",
+      "orcid": "0009-0003-8485-4790"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "keywords": ["eDNA", "metabarcoding", "reference database", "CRABS", "species list", "Atlas of Living Australia", "Australian Plant Census", "Australian Faunal Directory"],
+  "related_identifiers": [
+    {"identifier": "10.26197/ala.9f02afb0-8210-4967-b28b-1fb8ce206601", "relation": "isDerivedFrom", "scheme": "doi"},
+    {"identifier": "10.26197/ala.06897d05-4b11-41b2-a84a-fdd2ff8d9f7c", "relation": "isDerivedFrom", "scheme": "doi"},
+    {"identifier": "10.26197/ala.f8908ddd-bd16-4e91-9132-d6dfc692d837", "relation": "isDerivedFrom", "scheme": "doi"},
+    {"identifier": "10.26197/ala.fd899d05-4447-4b23-bcc5-6cf8db5d0e3d", "relation": "isDerivedFrom", "scheme": "doi"}
+  ]
+}
