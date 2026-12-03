@@ -55,6 +55,20 @@ Git holds the code, the configs, the decisions, the ALA metadata and the pinned 
 4. Create `Scripts/config/secrets.env` (step 6 above).
 5. Copy the example config to `ala_crabs.yml` if needed, and run `tar_make()`. The intermediate files, the `_targets/` store and the NCBI caches are rebuilt; the first run takes the full time.
 
+### Reproducibility: what is pinned
+
+Everything the pipeline reads from your side is fixed, so a clone gives the same species list from the same inputs:
+
+| Input | How it is pinned |
+|---|---|
+| ALA occurrence records | Download DOIs (exact snapshots); the ALA metadata (`doi.txt`, `citation.csv`) is in Git. |
+| Name authority (APC, AFD) | The file itself is in Git (`.csv.gz`), with its md5 and structure in `<file>_download_info.txt`; `tar_make()` stops if the file does not match. Changed only on purpose with `--update`. |
+| Code and settings | Git (tag or commit), including the configs and the manual decisions (`taxonomy_decisions_*.csv`). |
+| R packages | `renv.lock` (`renv::restore()`). |
+| Results of the examples | The CRABS lists, `qc_summary.csv` and the audit files are in Git, so a rerun can be compared line by line. |
+
+Not pinned, because NCBI changes daily: the NCBI Taxonomy dump and the marker sequence counts. A later run can therefore match a few more or fewer names to NCBI, and `ncbi_marker_hits` grows over time. Their dates are recorded (`ncbi_taxdump_date` in `synonym_matches.csv`, `query_date` in `entrez_marker_checks.csv`); keep `Scripts/data/derived/ncbi_taxdump/` and `entrez_cache/` to rerun with exactly the same NCBI state.
+
 ## How it works
 
 The steps are defined in [`Scripts/_targets.R`](Scripts/_targets.R) with the `targets` package. Functions are in [`Scripts/workflow_helpers/`](Scripts/workflow_helpers/), all settings in [`Scripts/config/ala_crabs.yml`](Scripts/config/ala_crabs.yml), and the report page in [`Scripts/analysis/05_filtering_summary.Rmd`](Scripts/analysis/05_filtering_summary.Rmd). Target names are given in brackets.
