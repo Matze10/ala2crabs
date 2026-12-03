@@ -4,6 +4,7 @@ type: dataset
 title: "ala2crabs: species lists for CRABS reference databases from Atlas of Living Australia records"
 version: 1.1.0
 date-released: 2026-12-03
+doi: 10.5281/zenodo.24771193
 license: CC-BY-4.0
 repository-code: "https://github.com/Matze10/ala2crabs"
 authors:

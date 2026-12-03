@@ -4,7 +4,9 @@ modified: 2026-12-03
 ---
 # ALA to CRABS: species lists for reference databases from Atlas of Living Australia records
 
-Version 1.1.0 (2026-12-03). See [Version history](#version-history).
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24771193.svg)](https://doi.org/10.5281/zenodo.24771193)
+
+Version 1.1.0 (2026-12-03), archived on Zenodo: <https://doi.org/10.5281/zenodo.24771193>. See [Version history](#version-history).
 
 This pipeline turns an Atlas of Living Australia (ALA) occurrence download into a reviewed species list for a CRABS (Creating Reference databases for Amplicon-Based Sequencing) reference database. It filters the records to the taxon you configure, cleans and canonicalises the names, resolves synonyms against a national name authority and NCBI Taxonomy, sends only doubtful names to manual review, counts the NCBI sequences of your barcode marker for every species, and writes one species per line in the spelling CRABS needs. Taxon, marker, filters and region flags are all set in one YAML file.
 
@@ -693,7 +695,10 @@ ALA/
 
 ## Licence and citation
 
-This repository is licensed under CC BY 4.0 (see [`LICENSE`](LICENSE)). When using a list made with it, cite your ALA download by its DOI and the data providers in its `citation.csv`. For the example lists, cite:
+This repository is licensed under CC BY 4.0 (see [`LICENSE`](LICENSE)).
+
+**Cite this pipeline and the example lists as:** Reese, M. A. (2026). *ala2crabs: species lists for CRABS reference databases from Atlas of Living Australia records* (Version 1.1.0) [Data set and workflow]. Zenodo. <https://doi.org/10.5281/zenodo.24771193>. The same citation is in [`CITATION.cff`](CITATION.cff) (GitHub: "Cite this repository").
+ When using a list made with it, cite your ALA download by its DOI and the data providers in its `citation.csv`. For the example lists, cite:
 
 - Example 1: Atlas of Living Australia occurrence download (NSW), 2026-11-21, <https://doi.org/10.26197/ala.9f02afb0-8210-4967-b28b-1fb8ce206601>, and (QLD), 2026-11-21, <https://doi.org/10.26197/ala.06897d05-4b11-41b2-a84a-fdd2ff8d9f7c>; and the Australian Plant Census (APC), Council of Heads of Australasian Herbaria, with the APC version given in `authority_version` of `taxonomy_matches.csv`;
 - Example 2: Atlas of Living Australia occurrence download (NSW), 2026-11-28, <https://doi.org/10.26197/ala.f8908ddd-bd16-4e91-9132-d6dfc692d837>, and (QLD), 2026-11-28, <https://doi.org/10.26197/ala.fd899d05-4447-4b23-bcc5-6cf8db5d0e3d>; and the Australian Faunal Directory (AFD), Australian Biological Resources Study (ABRS), accessed through the Atlas of Living Australia species index on 2026-11-28;
@@ -703,7 +708,7 @@ The ALA occurrence data are licensed by their providers, mostly CC-BY.
 
 ## Version history
 
-- **1.1.0 (2026-12-03)**: Example 2 (COI, NSW and QLD arthropods without crustaceans), pinned name authority files; first release archived on Zenodo.
+- **1.1.0 (2026-12-03)**: Example 2 (COI, NSW and QLD arthropods without crustaceans), pinned name authority files; first release archived on Zenodo (<https://doi.org/10.5281/zenodo.24771193>); `.zenodo.json` and `CITATION.cff` added.
   - Two example configs, `ala_crabs_its_plants.yml` (Example 1) and `ala_crabs_coi_arthropods.yml` (Example 2); the active config must be `ala_crabs.yml`.
   - `Scripts/prepare/prepare_afd_from_ala.R`: arthropod AFD names and synonyms from the ALA species index (the AFD website exports at most 1,000 taxa). `Scripts/prepare/prepare_apc.R`: the APC Taxon export by script (no manual download needed).
   - Authority versions pinned by tracking files `<file>_download_info.txt` in Git (md5 and structure); `tar_make()` stops if the authority file does not match; `--update` takes a newer version only if its structure is unchanged (`helpers_authority_files.R`).
